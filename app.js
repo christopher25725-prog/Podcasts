@@ -106,32 +106,60 @@ const FEEDS = {};      // feed url -> parsed feed incl. show notes (memory only)
 const PREVIEW = {};    // id -> show you're looking at but haven't subscribed to
 const PVC = {};        // feed url -> episode cache for previews
 const inflight = {};
-/* A web page may only read another site if that site allows it. Many podcast feeds don't,
-   so when the direct request fails we go through a public CORS proxy (and remember which one worked). */
-const PROXIES = [
-  (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
-  (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-  (u) => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u),
-];
-let via = (() => { try { return JSON.parse(localStorage.getItem('podcasts-via')) || {}; } catch { return {}; } })();
-const host = (u) => { try { return new URL(u).host; } catch { return u; } };
+/* A web page may only read another site if that site allows it. Many podcast hosts (Acast for
+   example) don't, so episodes come from the first of these that works:
+   1. the feed itself  2. this app's own copy of the feed (refreshed every few hours by a GitHub job,
+   see mirror.json)  3. Apple's podcast directory (newest 200 episodes)  4. rss2json (newest 10). */
 async function tryFetch(url, ms = 15000) {
   const ctl = new AbortController(); const h = setTimeout(() => ctl.abort(), ms);
   try { const r = await fetch(url, { cache: 'no-store', signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.text(); if (!t) throw new Error('empty'); return t; }
   finally { clearTimeout(h); }
 }
-async function getText(url) {
-  const hk = url.includes("?") ? host(url) : url, pref = via[hk];
-  const order = [-1, 0, 1, 2]; if (pref !== undefined) { order.splice(order.indexOf(pref), 1); order.unshift(pref); }
-  let err;
-  for (const i of order) {
-    try {
-      const t = await tryFetch(i < 0 ? url : PROXIES[i](url));
-      if (via[hk] !== i) { via[hk] = i; try { localStorage.setItem('podcasts-via', JSON.stringify(via)); } catch {} }
-      return t;
-    } catch (e) { err = e; }
-  }
-  throw err || new Error('offline');
+const getText = (url) => tryFetch(url);
+const getJSON = async (url) => JSON.parse(await tryFetch(url));
+let mirrorIdx = null, mirrorAt = 0;
+async function mirror() {
+  if (mirrorIdx && Date.now() - mirrorAt < 30 * 60000) return mirrorIdx;
+  try { mirrorIdx = await getJSON('mirror/index.json?t=' + Date.now()); mirrorAt = Date.now(); } catch { mirrorIdx = mirrorIdx || {}; }
+  return mirrorIdx;
+}
+async function appleIdFor(p) {
+  if (p.appleId) return p.appleId;
+  const j = await getJSON(`https://itunes.apple.com/search?media=podcast&limit=25&term=${encodeURIComponent(p.title || '')}`);
+  const r = (j.results || []).find((x) => x.feedUrl === p.feed);
+  if (r) { p.appleId = r.collectionId; return p.appleId; }
+  return null;
+}
+async function fromApple(p) {
+  const id = await appleIdFor(p); if (!id) throw new Error('not in Apple Podcasts');
+  const j = await getJSON(`https://itunes.apple.com/lookup?id=${id}&entity=podcastEpisode&limit=300`);
+  const show = (j.results || []).find((x) => x.wrapperType === 'track' || x.kind === 'podcast') || {};
+  const eps = (j.results || []).filter((x) => x.wrapperType === 'podcastEpisode' && x.episodeUrl);
+  if (!eps.length) throw new Error('no episodes');
+  return {
+    title: show.collectionName || p.title, author: show.artistName || '', link: '', desc: '', image: show.artworkUrl600 || '',
+    partial: eps.length >= 200 ? 'Apple Podcasts lists the newest 200 episodes of this show.' : '',
+    items: eps.map((e) => ({ title: e.trackName || '(untitled)', audio: e.episodeUrl, type: 'audio/' + (e.episodeFileExtension || 'mpeg'), t: Date.parse(e.releaseDate) || 0,
+      dur: e.trackTimeMillis ? String(Math.round(e.trackTimeMillis / 1000)) : '', img: '', html: e.description || e.shortDescription || '', link: '', num: '', season: '' })),
+  };
+}
+async function fromRss2json(p) {
+  const j = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(p.feed));
+  if (j.status !== 'ok') throw new Error(j.message || 'rss2json failed');
+  const items = (j.items || []).map((i) => ({ title: strip(i.title) || '(untitled)', audio: i.enclosure?.link || '', type: i.enclosure?.type || 'audio/mpeg',
+    t: Date.parse((i.pubDate || '').replace(' ', 'T') + 'Z') || 0, dur: i.enclosure?.duration ? String(i.enclosure.duration) : '', img: '', html: i.content || i.description || '', link: i.link || '', num: '', season: '' }))
+    .filter((i) => i.audio);
+  if (!items.length) throw new Error('no episodes');
+  return { title: j.feed.title, author: j.feed.author || '', link: j.feed.link || '', desc: strip(j.feed.description).slice(0, 900), image: j.feed.image || '', items, partial: 'Only the newest episodes could be loaded for this show.' };
+}
+async function loadSource(p) {
+  const errs = [];
+  try { return parseFeed(await tryFetch(p.feed, 12000)); } catch (e) { errs.push(e); }
+  const m = await mirror();
+  if (m[p.feed]) { try { return Object.assign(parseFeed(await tryFetch(m[p.feed] + '?t=' + Math.floor(Date.now() / 600000))), { mirrored: true }); } catch (e) { errs.push(e); } }
+  try { return await fromApple(p); } catch (e) { errs.push(e); }
+  try { return await fromRss2json(p); } catch (e) { errs.push(e); }
+  throw errs[errs.length - 1] || new Error('offline');
 }
 const kid = (el, name) => [...el.children].find((n) => n.tagName === name);
 const ktxt = (el, name) => { const n = kid(el, name); return n ? n.textContent.trim() : ''; };
@@ -165,7 +193,7 @@ function fetchFeed(p) {
   if (inflight[p.feed]) return inflight[p.feed];
   const job = (async () => {
     try {
-      const f = parseFeed(await getText(p.feed));
+      const f = await loadSource(p);
       FEEDS[p.feed] = f;
       const c = { at: Date.now(), items: f.items.map(({ title, audio, t, dur, img }) => ({ title, audio, t, dur, ...(img && img !== f.image ? { img } : {}) })) };
       if (p.preview) PVC[p.feed] = c; else F.cache['p:' + p.feed] = c;
@@ -173,6 +201,7 @@ function fetchFeed(p) {
       if (f.author) p.author = f.author;
       if (f.desc) p.desc = f.desc;
       if (f.link) p.site = f.link;
+      p.partial = f.partial || '';
       if (!p.title && f.title) p.title = f.title;
       if (!p.preview) save();
       return f;
@@ -375,6 +404,7 @@ function vShow(id) {
   return `<div class="showhead">${p.image ? `<img class="bigart" src="${esc(p.image)}" alt="">` : `<div class="bigart ph">${esc((p.title || '?')[0])}</div>`}
     <div class="info"><div class="meta">${esc(p.author || '')}</div><h1>${esc(p.title)}</h1>
       <div class="meta" style="margin-top:6px">${all.length ? `${all.length} episodes · ${nUnplayed} unplayed${newest ? ' · newest ' + ago(newest) : ''}` : ''}</div>
+      ${p.partial ? `<div class="meta" style="margin-top:4px" title="Older episodes appear once this show is added to the app’s feed copies (mirror.json on GitHub)">${esc(p.partial)}</div>` : ''}
       ${desc ? `<p class="desc ${VS.descOpen ? '' : 'clamp'}">${esc(desc)}</p>${desc.length > 240 ? `<button class="linkish" data-act="desc">${VS.descOpen ? 'Less' : 'More'}</button>` : ''}` : ''}
       <div class="tools">
         ${nextUp ? `<button class="btn" data-act="play" data-a="${esc(nextUp.audio)}">${I.play} ${resume ? 'Resume' : old ? 'Play next' : 'Play latest'}</button>` : ''}
@@ -447,7 +477,7 @@ function vSettings() {
       <label class="check"><input type="checkbox" id="autoNext" ${F.pc.autoNext ? 'checked' : ''}> Play the next episode in Up next automatically</label>
       <label class="check"><input type="checkbox" id="hidePlayed" ${F.pc.hidePlayed ? 'checked' : ''}> Hide played episodes in New episodes</label>
     </div>
-    <p class="meta" style="margin-top:40px">Some podcast feeds don’t allow other websites to read them; for those the app goes through a public relay (corsproxy.io, allorigins or codetabs). Audio always streams straight from the podcast.</p>`;
+    <p class="meta" style="margin-top:40px">Some podcast hosts don’t let other websites read their feeds. For those, episodes come from the app’s own copy of the feed (updated every few hours on GitHub), from Apple Podcasts (newest 200 episodes) or from rss2json (newest 10). Audio always streams straight from the podcast.</p>`;
 }
 function installHint() {
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return 'It’s installed — you’re using the app version right now.';
@@ -572,7 +602,7 @@ function togglePlayed(a) {
 function subscribe(id) {
   const pv = PREVIEW[id]; if (!pv) return;
   if (F.pods.some((p) => p.feed === pv.feed)) return;
-  const p = { id: uid(), title: pv.title, feed: pv.feed, image: pv.image || '', ...(pv.author ? { author: pv.author } : {}), ...(pv.desc ? { desc: pv.desc } : {}), ...(pv.site ? { site: pv.site } : {}) };
+  const p = { id: uid(), title: pv.title, feed: pv.feed, image: pv.image || '', ...(pv.appleId ? { appleId: pv.appleId } : {}), ...(pv.partial ? { partial: pv.partial } : {}), ...(pv.author ? { author: pv.author } : {}), ...(pv.desc ? { desc: pv.desc } : {}), ...(pv.site ? { site: pv.site } : {}) };
   if (PVC[pv.feed]) F.cache['p:' + pv.feed] = PVC[pv.feed];
   F.pods.push(p); F.seen[p.id] = newestT(p);
   // keep the current episode pointing at the subscribed copy
@@ -594,20 +624,20 @@ function openPreview(r) {
   const ex = F.pods.find((p) => p.feed === r.feed);
   if (ex) { location.hash = '#/show/' + encodeURIComponent(ex.id); return; }
   let pv = Object.values(PREVIEW).find((p) => p.feed === r.feed);
-  if (!pv) { pv = { id: 'v' + uid(), title: r.title, author: r.author || '', image: r.image || '', feed: r.feed, preview: true }; PREVIEW[pv.id] = pv; }
+  if (!pv) { pv = { id: 'v' + uid(), title: r.title, author: r.author || '', image: r.image || '', feed: r.feed, preview: true, ...(r.appleId ? { appleId: r.appleId } : {}) }; PREVIEW[pv.id] = pv; }
   location.hash = '#/show/' + encodeURIComponent(pv.id);
 }
 async function search(q) {
   DS.q = q; if (!q) return;
   if (/^https?:\/\//i.test(q)) {
     DS.loading = true; render();
-    try { const f = parseFeed(await getText(q)); DS.results = [{ title: f.title || new URL(q).hostname, author: f.author, feed: q, image: f.image }]; }
+    try { const f = await loadSource({ feed: q, title: '' }).catch(() => fromRss2json({ feed: q })); DS.results = [{ title: f.title || new URL(q).hostname, author: f.author, feed: q, image: f.image }]; }
     catch { DS.results = []; toast('That address isn’t a podcast feed'); }
   } else {
     DS.loading = true; render();
     try {
       const j = JSON.parse(await getText(`https://itunes.apple.com/search?media=podcast&limit=25&term=${encodeURIComponent(q)}`));
-      DS.results = (j.results || []).filter((r) => r.feedUrl).map((r) => ({ title: r.collectionName, author: r.artistName, feed: r.feedUrl, image: r.artworkUrl600 || r.artworkUrl100, genre: r.primaryGenreName }));
+      DS.results = (j.results || []).filter((r) => r.feedUrl).map((r) => ({ appleId: r.collectionId, title: r.collectionName, author: r.artistName, feed: r.feedUrl, image: r.artworkUrl600 || r.artworkUrl100, genre: r.primaryGenreName }));
     } catch { DS.results = []; toast('Search failed — check your connection and try again'); }
   }
   DS.loading = false; render();
@@ -615,9 +645,16 @@ async function search(q) {
 async function loadChart() {
   const region = F.pc.region; DS.chartFor = region; DS.chart = null; DS.chartErr = '';
   try {
-    const j = JSON.parse(await getText(`https://rss.applemarketingtools.com/api/v2/${region}/podcasts/top/25/podcasts.json`));
+    let list = null;
+    for (const u of [`mirror/chart-${region}.json?t=${Math.floor(Date.now() / 3600000)}`, `https://rss.applemarketingtools.com/api/v2/${region}/podcasts/top/25/podcasts.json`]) {
+      try { const j = await getJSON(u); list = (j.feed?.results || []).map((r) => ({ id: r.id, title: r.name, author: r.artistName, image: (r.artworkUrl100 || '').replace(/100x100/, '300x300') })); if (list.length) break; } catch {}
+    }
+    if (!list || !list.length) {
+      const j = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(`https://rss.applemarketingtools.com/api/v2/${region}/podcasts/top/25/podcasts.rss`));
+      list = (j.items || []).map((i) => ({ id: ((i.link || '').match(/id(\d+)/) || [])[1], title: i.title, author: i.author || '', image: i.thumbnail || '' })).filter((x) => x.id);
+    }
     if (DS.chartFor !== region) return;
-    DS.chart = (j.feed?.results || []).map((r) => ({ id: r.id, title: r.name, author: r.artistName, image: (r.artworkUrl100 || '').replace(/100x100/, '300x300') }));
+    DS.chart = list;
   } catch (e) { DS.chartErr = String(e.message || e); DS.chartFor = ''; }
   if (route().view === 'discover') render();
 }
@@ -626,7 +663,7 @@ async function openChart(r) {
     const j = JSON.parse(await getText(`https://itunes.apple.com/lookup?entity=podcast&id=${r.id}`));
     const x = (j.results || []).find((y) => y.feedUrl);
     if (!x) return toast('That show has no public feed');
-    openPreview({ title: x.collectionName, author: x.artistName, feed: x.feedUrl, image: x.artworkUrl600 || r.image });
+    openPreview({ appleId: x.collectionId, title: x.collectionName, author: x.artistName, feed: x.feedUrl, image: x.artworkUrl600 || r.image });
   } catch { toast('Couldn’t open that show'); }
 }
 function exportOPML() {
@@ -861,7 +898,7 @@ window.addEventListener('beforeunload', () => { savePos(); save(); });
 
 /* ---------- first run: the shows Christopher already follows ---------- */
 const STARTERS = [
-  { title: 'The Magnus Archives', feed: 'https://feeds.acast.com/public/shows/b6085bcd-3542-4a43-b6a8-021e3fd251b8' },
+  { title: 'The Magnus Archives', feed: 'https://feeds.acast.com/public/shows/b6085bcd-3542-4a43-b6a8-021e3fd251b8', appleId: 1095138637 },
   { apple: 1267043823, title: 'The White Vault' },
   { apple: 1024247322, title: 'Limetown' },
   { apple: 1549371727, title: 'Hi Nay' },
@@ -881,7 +918,7 @@ async function seed() {
     let feed = s.feed, image = '', title = s.title;
     if (s.apple) { const r = found.find((x) => x.collectionId === s.apple && x.feedUrl); if (!r) continue; feed = r.feedUrl; image = r.artworkUrl600 || r.artworkUrl100 || ''; title = r.collectionName; }
     if (F.pods.some((p) => p.feed === feed)) continue;
-    F.pods.push({ id: uid(), title, feed, image, ...(s.apple ? { appleId: s.apple } : {}) });
+    F.pods.push({ id: uid(), title, feed, image, ...(s.apple || s.appleId ? { appleId: s.apple || s.appleId } : {}) });
   }
   save(); render();
   await refreshAll(false);
