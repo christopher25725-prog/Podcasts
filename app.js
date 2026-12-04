@@ -47,7 +47,32 @@ function lum(hex) {
 }
 const ACCENTS = ['#5EEAD4', '#60A5FA', '#A78BFA', '#F472B6', '#F87171', '#FB923C', '#FACC15', '#4ADE80'];
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
+/* Looks ("skins"): whole visual styles from the design canvas. 'refined' = the default look,
+   which uses the colour mode + accent below; the others bring their own palette and fonts (CSS: [data-skin]). */
+const SKINS = {
+  refined: { name: 'Refined', desc: 'Clean and dark, your colours', font: 'Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700' },
+  casefile: { name: 'Case File', desc: 'Paranormal archive: paper, typewriter, red stamps', font: 'Special+Elite&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600',
+    c: { bg: '#EDE6D6', card: '#F7F2E6', card2: '#E3DAC6', border: '#C9BDA6', text: '#1F1B16', muted: '#5B5246', accent: '#A21C12', 'on-accent': '#F7F2E6' } },
+  bloodmoon: { name: 'Blood Moon', desc: 'Cinematic horror: black, blood red, elegant serif', font: 'Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Inter:wght@400;500;600',
+    c: { bg: '#0A0708', card: '#140D0F', card2: '#1F1416', border: '#2E1E21', text: '#F1E9E4', muted: '#A89C98', accent: '#E5383B', 'on-accent': '#14080A' } },
+  nighttape: { name: 'Night Tape', desc: 'VHS & old TV: amber text, scanlines, square edges', font: 'VT323&family=Space+Mono:wght@400;700',
+    c: { bg: '#0B0D0C', card: '#141715', card2: '#1B1F1C', border: '#2A2E2B', text: '#E7E3D6', muted: '#A6A193', accent: '#FFB547', 'on-accent': '#0B0D0C' } },
+};
+const fontsLoaded = new Set();
+function loadFont(key) {
+  const sk = SKINS[key]; if (!sk || fontsLoaded.has(key)) return; fontsLoaded.add(key);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${sk.font}&display=swap`; document.head.appendChild(l);
+}
 function applyTheme() {
+  const skin = (F && F.pc && SKINS[F.pc.skin]) ? F.pc.skin : 'refined', sk = SKINS[skin];
+  document.documentElement.dataset.skin = skin; loadFont(skin);
+  if (sk.c) {
+    const r = document.documentElement.style;
+    Object.entries(sk.c).forEach(([k, v]) => r.setProperty('--' + k, v));
+    r.setProperty('--radius', skin === 'nighttape' ? '0px' : skin === 'casefile' ? '3px' : '18px');
+    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = sk.c.card;
+    return;
+  }
   const t = Object.assign({ mode: 'auto', accent: '#5EEAD4', radius: 16 }, (F && F.pc && F.pc.theme) || {});
   const mode = t.mode === 'auto' ? (sysDark.matches ? 'dark' : 'light') : t.mode;
   const m = MODES[mode] || MODES.dark, r = document.documentElement.style;
@@ -525,10 +550,14 @@ function vDiscover() {
 }
 
 function vSettings() {
+  Object.keys(SKINS).forEach(loadFont);
   const t = F.pc.theme;
   const modes = [['auto', 'Auto'], ['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight'], ['forest', 'Forest'], ['paper', 'Paper'], ['oled', 'Pure black']];
   return `<header class="top"><div><h1>Settings</h1><div class="sub">Everything is saved on this device</div></div></header>
-    <div class="label">Appearance</div>
+    <div class="label">Look</div>
+    <div class="skins">${Object.entries(SKINS).map(([k, v]) => `<button class="skin ${(F.pc.skin || 'refined') === k ? 'on' : ''}" data-act="skin" data-v="${k}" data-prev="${k}"><span class="sw"><span class="sw-h">Aa</span><span class="sw-a"></span></span><span><span class="ft" style="display:block">${v.name}</span><span class="fm" style="display:block">${v.desc}</span></span></button>`).join('')}</div>
+    ${(F.pc.skin || 'refined') === 'refined' ? '' : '<p class="meta" style="margin:10px 0 0">Colour mode and accent below apply to the Refined look.</p>'}
+    <div class="label" style="margin-top:28px">Colours (Refined look)</div>
     <div class="tools" style="margin-bottom:14px"><span class="seg" style="flex-wrap:wrap">${modes.map(([v, l]) => `<button class="${t.mode === v ? 'on' : ''}" data-act="mode" data-v="${v}">${l}</button>`).join('')}</span></div>
     <div class="tools">${ACCENTS.map((c) => `<button class="swatch ${t.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}" data-act="accent" data-v="${c}" style="background:${c}" aria-label="Accent colour ${c}"></button>`).join('')}</div>
 
@@ -917,6 +946,7 @@ document.addEventListener('click', (e) => {
       else { prompt('Copy this feed address:', p.feed); window.open(REPO + '/edit/main/mirror-feeds.txt', '_blank', 'noopener'); }
       break;
     }
+    case 'skin': F.pc.skin = t.dataset.v; save(); applyTheme(); render(); break;
     case 'mode': F.pc.theme.mode = t.dataset.v; save(); applyTheme(); render(); break;
     case 'accent': F.pc.theme.accent = t.dataset.v; save(); applyTheme(); render(); break;
     case 'backup': backup(); break;
