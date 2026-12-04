@@ -152,6 +152,14 @@ select.field{padding:0 8px}
 .res:hover{background:var(--card)}
 .res img{width:60px;height:60px;border-radius:10px;object-fit:cover;background:var(--card2);flex-shrink:0}
 .rank{font-family:'Space Grotesk';font-weight:600;color:var(--muted);width:26px;text-align:right;flex-shrink:0}
+.sect{font-size:22px;margin:30px 0 4px;display:flex;align-items:baseline;gap:10px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.pick{display:flex;gap:14px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--card);text-align:left;min-width:0}
+.pick:hover{background:var(--card2)}
+.pick img{width:76px;height:76px;border-radius:10px;object-fit:cover;background:var(--card2);flex-shrink:0}
+.pick .pk{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pick .why{font-size:13px;line-height:1.45;color:var(--text);opacity:.85}
+.pick .fm b{color:var(--accent-ink)}
 .added{font-size:12px;color:var(--accent-ink);font-weight:600}
 
 /* drawer */
@@ -241,6 +249,8 @@ body.offline .ep:not(.has-dl) .play{opacity:.35}
   .showhead .bigart{width:120px;height:120px}
   .showhead h1{font-size:24px}
   .conts{grid-template-columns:1fr}
+  .picks{grid-template-columns:1fr}
+  .pick img{width:64px;height:64px}
   .drawer{width:100vw;padding-top:calc(22px + env(safe-area-inset-top))}
   body.playing .drawer{bottom:0}
   .drawer{z-index:80}

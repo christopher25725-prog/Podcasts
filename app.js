@@ -456,6 +456,62 @@ function vQueue() {
     <p class="meta" style="margin-top:30px">Shortcuts: <span class="kbd">Space</span> play/pause · <span class="kbd">←</span> back 15 s · <span class="kbd">→</span> forward 30 s · <span class="kbd">N</span> next · <span class="kbd">Esc</span> close notes</p>`;
 }
 
+/* Hand-picked horror & thriller shows (Apple Podcasts ids), checked December 2026 */
+const PICKS = [
+  ['Story horror like Magnus & Old Gods', [
+    [1547222295, 'Folk horror about a world of river gods and the people who worship them — the show Magnus fans name most often.'],
+    [1538248051, 'Weird horror anthology set in a haunted forest after the world ended. Still going, 200+ episodes.'],
+    [1449441502, 'Midwestern gothic: a woman returns to her hometown, where the dead don’t quite leave.'],
+    [1160860118, 'A ghost story told through voicemails left for a woman who never answers. Short, eerie, beautifully written.'],
+    [831100527, 'An unsettlingly polite AI welcomes you to a company tower where things go very wrong.'],
+  ]],
+  ['Investigations & found footage, like Limetown & The White Vault', [
+    [1098194172, 'An archivist digitises old tapes from a burned-down building and starts losing time. (Became a Netflix series.)'],
+    [997522893, 'A journalist teams up with a sceptic to investigate unsolved paranormal cases. Same studio as TANIS and Rabbits.'],
+    [1049183167, 'A hunt for a place in the Pacific Northwest that may not exist — and everyone who looks for it.'],
+    [1209601557, 'A woman disappears into a secret game played across the world, and her friend follows the clues.'],
+    [1444464816, 'BBC: two podcasters investigate a disappearance and stumble into Lovecraft, retold as a true-crime show.'],
+    [1088978354, 'A truck driver crosses America looking for her wife — and finds something hunting along the highways.'],
+    [1498806952, 'A short, gripping road trip into another reality, based on the famous creepypasta. 14 episodes.'],
+    [1439247558, 'Shudder’s VHS horror: a collector finds tapes that seem to be recording him.'],
+    [313300476, 'Big-cast zombie survival thriller. Long, cinematic, and very bingeable.'],
+  ]],
+  ['Short scary stories', [
+    [444083093, 'The classic horror anthology: new stories narrated every week, from creepy to genuinely disturbing.'],
+    [406250030, 'Minimal and terrifying: one voice, no music, first-person accounts of very wrong things.'],
+    [1440913727, 'Original horror short stories, fully voiced, new episodes most weeks.'],
+  ]],
+  ['True & strange', [
+    [1589938734, 'BBC: Danny Robins investigates real ghost stories with listeners who lived them — and lets you decide.'],
+    [978052928, 'The dark history behind folklore, legends and real-life horrors.'],
+    [1279361017, 'Real people telling true supernatural experiences, in their own words.'],
+    [437299706, 'Gleefully dark deep dives into true crime, cults and the paranormal (comedy, not for the squeamish).'],
+  ]],
+  ['Horror at the table', [
+    [1437360249, 'Horror D&D actual play from the makers of The White Vault — a cursed island, real dice, real consequences.'],
+  ]],
+];
+let PK = null; // appleId -> { title, author, feed, image }
+async function loadPicks() {
+  if (PK) return;
+  PK = {};
+  const ids = PICKS.flatMap(([, list]) => list.map(([id]) => id));
+  try {
+    const j = await getJSON(`https://itunes.apple.com/lookup?entity=podcast&id=${ids.join(',')}`);
+    for (const r of j.results || []) if (r.feedUrl) PK[r.collectionId] = { appleId: r.collectionId, title: r.collectionName, author: r.artistName, feed: r.feedUrl, image: r.artworkUrl600 || r.artworkUrl100, n: r.trackCount };
+  } catch { PK = null; }
+  if (route().view === 'discover') render();
+}
+function picksHtml() {
+  if (!PK) { loadPicks(); return '<div class="status">Loading picks…</div>'; }
+  const subs = new Set(F.pods.map((p) => p.feed));
+  return PICKS.map(([label, list]) => {
+    const cards = list.map(([id, why]) => { const r = PK[id]; if (!r) return '';
+      return `<button class="pick" data-act="pick" data-id="${id}"><img src="${esc(r.image)}" alt="" loading="lazy"><span class="pk"><span class="ft">${esc(r.title)}</span><span class="why">${esc(why)}</span><span class="fm">${esc(r.author)}${r.n ? ` · ${r.n} episodes` : ''}${subs.has(r.feed) ? ' · <b>In library</b>' : ''}</span></span></button>`; }).join('');
+    return cards ? `<div class="label">${esc(label)}</div><div class="picks">${cards}</div>` : '';
+  }).join('');
+}
+
 function vDiscover() {
   const subs = new Set(F.pods.map((p) => p.feed));
   const res = DS.results;
@@ -463,6 +519,7 @@ function vDiscover() {
   return `<header class="top"><div><h1>Discover</h1><div class="sub">Search Apple’s podcast directory, or paste a feed address</div></div></header>
     <form class="searchbar" id="dsForm"><input class="field" id="dsQ" placeholder="Show name, topic, or https://…/feed" value="${esc(DS.q)}" autocomplete="off"><button class="btn">Search</button></form>
     ${DS.loading ? '<div class="status">Searching…</div>' : res ? `<div class="label" style="margin-top:22px">Results${res.length ? '' : ''}</div><div>${res.map((r, i) => `<button class="res" data-act="result" data-i="${i}"><img src="${esc(r.image)}" alt="" loading="lazy"><span style="flex:1;min-width:0"><span class="ft" style="display:block">${esc(r.title)}</span><span class="fm" style="display:block">${esc(r.author || '')}${r.genre ? ' · ' + esc(r.genre) : ''}</span></span>${subs.has(r.feed) ? '<span class="added">In library</span>' : ''}</button>`).join('') || '<div class="status">No podcasts found.</div>'}</div>` : ''}
+    ${res || DS.loading ? '' : `<h2 class="sect">Picks for you <span class="meta">horror &amp; thriller</span></h2>${picksHtml()}`}
     <div class="label" style="margin-top:34px;display:flex;align-items:center;gap:12px">Top podcasts ${regionSel}</div>
     <div>${DS.chart ? DS.chart.map((r, i) => `<button class="res" data-act="chart" data-i="${i}"><span class="rank">${i + 1}</span><img src="${esc(r.image)}" alt="" loading="lazy"><span style="flex:1;min-width:0"><span class="ft" style="display:block">${esc(r.title)}</span><span class="fm" style="display:block">${esc(r.author)}</span></span></button>`).join('') : `<div class="status">${DS.chartErr ? 'Couldn’t load the chart right now.' : 'Loading chart…'}</div>`}</div>`;
 }
@@ -851,6 +908,7 @@ document.addEventListener('click', (e) => {
     case 'qclear': if (confirm('Clear Up next?')) { F.queue = []; save(); render(); playerUI(); } break;
     case 'result': if (DS.results) openPreview(DS.results[+t.dataset.i]); break;
     case 'chart': if (DS.chart) openChart(DS.chart[+t.dataset.i]); break;
+    case 'pick': { const r = PK && PK[t.dataset.id]; if (r) openPreview(r); break; }
     case 'opml': exportOPML(); break;
     case 'getall': {
       const p = F.pods.find((x) => x.id === t.dataset.id); if (!p) break;
