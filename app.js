@@ -123,6 +123,13 @@ async function mirror() {
   try { mirrorIdx = await getJSON('mirror/index.json?t=' + Date.now()); mirrorAt = Date.now(); } catch { mirrorIdx = mirrorIdx || {}; }
   return mirrorIdx;
 }
+let mirrorList = null;
+async function mirrorQueued() {
+  if (mirrorList) return mirrorList;
+  try { mirrorList = (await tryFetch('mirror-feeds.txt?t=' + Math.floor(Date.now() / 60000))).split(/\r?\n/).map((l) => l.trim()).filter((l) => /^https?:/.test(l)); } catch { mirrorList = []; }
+  return mirrorList;
+}
+const REPO = 'https://github.com/christopher25725-prog/Podcasts';
 async function appleIdFor(p) {
   if (p.appleId) return p.appleId;
   const j = await getJSON(`https://itunes.apple.com/search?media=podcast&limit=25&term=${encodeURIComponent(p.title || '')}`);
@@ -215,7 +222,7 @@ function fetchFeed(p) {
   inflight[p.feed] = job;
   return job;
 }
-const fresh = (p) => { const c = cacheOf(p); return c && c.at && Date.now() - c.at < 60 * 60000; };
+const fresh = (p) => { const c = cacheOf(p); return c && c.at && Date.now() - c.at < (p.partial ? 10 : 60) * 60000; };
 const loadPod = (p, force) => (!force && fresh(p) ? Promise.resolve() : fetchFeed(p).catch(() => {}));
 let lastRefresh = 0;
 async function refreshAll(force) {
@@ -251,6 +258,7 @@ function onEnter() {
       VS.seen = F.seen[p.id];
       if (!p.preview) { const n = newestT(p); if (n) { F.seen[p.id] = Math.max(F.seen[p.id] || 0, n); save(); } }
       if (!fresh(p)) loadPod(p).then(render);
+      if (!mirrorList) mirrorQueued().then(render);
     }
   }
   if (r.view === 'discover' && DS.chartFor !== F.pc.region) loadChart();
@@ -404,7 +412,9 @@ function vShow(id) {
   return `<div class="showhead">${p.image ? `<img class="bigart" src="${esc(p.image)}" alt="">` : `<div class="bigart ph">${esc((p.title || '?')[0])}</div>`}
     <div class="info"><div class="meta">${esc(p.author || '')}</div><h1>${esc(p.title)}</h1>
       <div class="meta" style="margin-top:6px">${all.length ? `${all.length} episodes · ${nUnplayed} unplayed${newest ? ' · newest ' + ago(newest) : ''}` : ''}</div>
-      ${p.partial ? `<div class="meta" style="margin-top:4px" title="Older episodes appear once this show is added to the app’s feed copies (mirror.json on GitHub)">${esc(p.partial)}</div>` : ''}
+      ${p.partial ? `<div class="partial"><span>${esc(p.partial)}</span>${p.preview ? '<span class="meta">Subscribe first to get all episodes.</span>' : (mirrorList || []).includes(p.feed)
+        ? '<span class="meta">Getting all episodes — they appear here within a few minutes.</span>'
+        : `<button class="ghost" data-act="getall" data-id="${esc(p.id)}">Get all episodes</button>`}</div>` : ''}
       ${desc ? `<p class="desc ${VS.descOpen ? '' : 'clamp'}">${esc(desc)}</p>${desc.length > 240 ? `<button class="linkish" data-act="desc">${VS.descOpen ? 'Less' : 'More'}</button>` : ''}` : ''}
       <div class="tools">
         ${nextUp ? `<button class="btn" data-act="play" data-a="${esc(nextUp.audio)}">${I.play} ${resume ? 'Resume' : old ? 'Play next' : 'Play latest'}</button>` : ''}
@@ -722,6 +732,13 @@ document.addEventListener('click', (e) => {
     case 'result': if (DS.results) openPreview(DS.results[+t.dataset.i]); break;
     case 'chart': if (DS.chart) openChart(DS.chart[+t.dataset.i]); break;
     case 'opml': exportOPML(); break;
+    case 'getall': {
+      const p = F.pods.find((x) => x.id === t.dataset.id); if (!p) break;
+      const done = () => { toast('Feed address copied — paste it as a new line at the end, then press “Commit changes”'); window.open(REPO + '/edit/main/mirror-feeds.txt', '_blank', 'noopener'); };
+      if (navigator.clipboard) navigator.clipboard.writeText(p.feed).then(done, () => { prompt('Copy this feed address:', p.feed); window.open(REPO + '/edit/main/mirror-feeds.txt', '_blank', 'noopener'); });
+      else { prompt('Copy this feed address:', p.feed); window.open(REPO + '/edit/main/mirror-feeds.txt', '_blank', 'noopener'); }
+      break;
+    }
     case 'mode': F.pc.theme.mode = t.dataset.v; save(); applyTheme(); render(); break;
     case 'accent': F.pc.theme.accent = t.dataset.v; save(); applyTheme(); render(); break;
     case 'backup': backup(); break;

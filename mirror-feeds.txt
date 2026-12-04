@@ -1,0 +1,7 @@
+# Shows whose full episode list the app should copy (one feed address per line).
+# Only needed for shows that say "only the newest episodes" in the app.
+# The copy is made a few minutes after you save this file, then every 3 hours.
+https://feeds.acast.com/public/shows/b6085bcd-3542-4a43-b6a8-021e3fd251b8
+https://feeds.acast.com/public/shows/hi-nay
+https://feeds.acast.com/public/shows/62691b95c9c07f0012550c9c
+https://feeds.acast.com/public/shows/61ba0a431a8cbeb6ea3cf11a
