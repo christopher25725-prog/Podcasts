@@ -25,6 +25,8 @@ const I = {
   down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   refresh: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg>',
+  dl: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>',
+  dlon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/></svg>',
   plus: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
@@ -61,8 +63,8 @@ function loadF() {
   let s = null; try { s = JSON.parse(localStorage.getItem(FKEY)); } catch {}
   F = Object.assign({ pods: [], progress: {}, played: {}, speed: 1, cache: {} }, s || {});
   if (!Array.isArray(F.queue)) F.queue = [];
-  F.seen = F.seen || {}; F.listened = F.listened || {};
-  F.pc = Object.assign({ libSort: 'updated', hidePlayed: false, autoNext: true, vol: 1, old: {}, region: 'de', theme: { mode: 'auto', accent: '#5EEAD4' } }, F.pc || {});
+  F.seen = F.seen || {}; F.listened = F.listened || {}; F.dl = F.dl || {};
+  F.pc = Object.assign({ libSort: 'updated', hidePlayed: false, autoNext: true, dlQueue: false, dlAutoDelete: true, vol: 1, old: {}, region: 'de', theme: { mode: 'auto', accent: '#5EEAD4' } }, F.pc || {});
 }
 function save() {
   try { localStorage.setItem(FKEY, JSON.stringify(F)); }
@@ -280,6 +282,7 @@ function render() {
     case 'progress': html = vProgress(); break;
     case 'queue': html = vQueue(); break;
     case 'discover': html = vDiscover(); break;
+    case 'downloads': html = vDownloads(); setTimeout(showQuota, 0); break;
     case 'settings': html = vSettings(); break;
     default: html = vNew();
   }
@@ -294,7 +297,7 @@ function renderNav() {
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === v || (v === 'show' && a.dataset.nav === 'library')));
   let nNew = 0; for (const p of F.pods) for (const ep of items(p)) if (isNew(ep, p)) nNew++;
   const setc = (id, n) => { const el = $(id); el.hidden = !n; el.textContent = n > 99 ? '99+' : n; };
-  setc('#cntNew', nNew); setc('#cntQueue', F.queue.length); setc('#cntProg', progressList().length);
+  setc('#cntNew', nNew); setc('#cntQueue', F.queue.length); setc('#cntDl', Object.keys(F.dl || {}).length); setc('#cntProg', progressList().length);
   $('#cntLib').textContent = F.pods.length || '';
   // listening stats
   const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - (6 - i) * DAY); return F.listened[dkey(d)] || 0; });
@@ -309,21 +312,23 @@ function epRow(ep, p, o = {}) {
   const left = started(a) && pr.d ? Math.max(1, Math.round((pr.d - pr.p) / 60)) : 0;
   const status = played ? ' · played' : left ? ` · <b>${left} min left</b>` : '';
   const q = inQueue(a);
-  return `<div class="ep ${played ? 'played' : ''} ${isCur ? 'cur' : ''} ${o.cls || ''}" data-a="${esc(a)}" ${o.drag ? 'draggable="true"' : ''}>
+  return `<div class="ep ${played ? 'played' : ''} ${isCur ? 'cur' : ''} ${isDl(a) ? 'has-dl' : ''} ${o.cls || ''}" data-a="${esc(a)}" ${o.drag ? 'draggable="true"' : ''}>
     ${o.drag ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : ''}
     ${o.art ? `<img class="art" src="${esc(ep.img || p.image || '')}" alt="" loading="lazy">` : ''}
     <button class="play" data-act="play" aria-label="${playing ? 'Pause' : 'Play'} ${esc(ep.title)}">${playing ? I.pause : I.play}</button>
     <div class="epmain" data-act="info" title="Show notes">
       <div class="ft">${isNew(ep, p, o.seen ?? F.seen[p.id]) ? '<i class="nd" title="New"></i>' : ''}${esc(ep.title)}</div>
-      <div class="fm">${o.showPod ? esc(p.title) + ' · ' : ''}${ago(ep.t)}${ep.dur ? ' · ' + fmtDur(ep.dur) : ''}${status}</div>
+      <div class="fm">${o.showPod ? esc(p.title) + ' · ' : ''}${ago(ep.t)}${ep.dur ? ' · ' + fmtDur(ep.dur) : ''}${status}${o.extra || ''}${isDl(a) && !o.extra ? ' · <span class="dltag">downloaded</span>' : ''}</div>
       ${pc && !played ? `<div class="bar"><i style="width:${pc}%"></i></div>` : ''}
     </div>
     <div class="epacts">${o.queueCtl ? `
       <button class="icon" data-act="qup" title="Move up">${I.up}</button>
       <button class="icon" data-act="qdown" title="Move down">${I.down}</button>
+      ${dlButton(a)}
       <button class="icon" data-act="queue" title="Remove from Up next">${I.x}</button>` : `
+      ${dlButton(a)}
       <button class="icon ${q ? 'on' : ''}" data-act="queue" title="${q ? 'Remove from Up next' : 'Add to Up next'}">${q ? I.qon : I.qadd}</button>
-      <button class="icon" data-act="played" title="${played ? 'Mark as unplayed' : 'Mark as played'}">${played ? I.undo : I.check}</button>`}
+      <button class="icon hide-sm" data-act="played" title="${played ? 'Mark as unplayed' : 'Mark as played'}">${played ? I.undo : I.check}</button>`}
     </div></div>`;
 }
 
@@ -485,6 +490,8 @@ function vSettings() {
     <div class="label" style="margin-top:34px">Playback</div>
     <div class="tools" style="flex-direction:column;align-items:flex-start;gap:12px">
       <label class="check"><input type="checkbox" id="autoNext" ${F.pc.autoNext ? 'checked' : ''}> Play the next episode in Up next automatically</label>
+      <label class="check"><input type="checkbox" id="dlQueue" ${F.pc.dlQueue ? 'checked' : ''}> Download episodes when I add them to Up next</label>
+      <label class="check"><input type="checkbox" id="dlAutoDelete" ${F.pc.dlAutoDelete ? 'checked' : ''}> Remove downloads once I’ve finished them</label>
       <label class="check"><input type="checkbox" id="hidePlayed" ${F.pc.hidePlayed ? 'checked' : ''}> Hide played episodes in New episodes</label>
     </div>
     <p class="meta" style="margin-top:40px">Some podcast hosts don’t let other websites read their feeds. For those, episodes come from the app’s own copy of the feed (updated every few hours on GitHub), from Apple Podcasts (newest 200 episodes) or from rss2json (newest 10). Audio always streams straight from the podcast.</p>`;
@@ -591,6 +598,10 @@ function renderDrawer(soft) {
       <button class="btn" data-act="play">${playing ? I.pause + ' Pause' : I.play + (started(a) ? ' Resume' : ' Play')}</button>
       <button class="ghost" data-act="queue">${q ? I.qon + ' In Up next' : I.qadd + ' Up next'}</button>
       <button class="ghost" data-act="played">${played ? I.undo + ' Mark unplayed' : I.check + ' Mark played'}</button>
+      ${dlActive && dlActive.a === a ? `<button class="ghost" data-act="dlcancel">Downloading ${dlActive.total ? Math.floor((dlActive.recv / dlActive.total) * 100) + '%' : '…'} · Cancel</button>`
+        : dlQueue.includes(a) ? '<button class="ghost" data-act="dlcancel">Waiting to download · Cancel</button>'
+        : isDl(a) ? `<button class="ghost" data-act="dlrm">${I.dlon} Downloaded${F.dl[a]?.size ? ' · ' + mb(F.dl[a].size) : ''} · Remove</button>`
+        : `<button class="ghost" data-act="dl">${I.dl} Download</button>`}
       ${x && x.link ? `<a class="ghost" href="${esc(x.link)}" target="_blank" rel="noopener">Episode page ↗</a>` : ''}
     </div>
     <div class="notes">${DR.notes ?? '<p class="meta">Loading show notes…</p>'}</div></div>`;
@@ -598,15 +609,119 @@ function renderDrawer(soft) {
 }
 $('#scrim').onclick = closeDrawer;
 
+/* ---------- downloads (offline listening) ----------
+   Audio files are saved in this browser's IndexedDB. F.dl keeps a small record per download
+   ({size, at, title, show, img}); the files themselves live in the 'files' store. */
+const DB_NAME = 'podcasts-files';
+let dbp = null;
+function db() {
+  if (!dbp) dbp = new Promise((res, rej) => { const r = indexedDB.open(DB_NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  return dbp;
+}
+const idb = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction('files', mode); const st = tx.objectStore('files'); const out = fn(st); tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); };
+const URLS = new Map();          // audio url -> blob: URL for downloaded episodes (ready to play instantly)
+let dlActive = null;             // { a, recv, total, ctl }
+const dlQueue = [];
+const isDl = (a) => URLS.has(a);
+const dlBusy = (a) => (dlActive && dlActive.a === a) || dlQueue.includes(a);
+const mb = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e7 ? Math.round(n / 1e6) + ' MB' : (n / 1e6).toFixed(1) + ' MB';
+async function dlInit() {
+  F.dl = F.dl || {};
+  try {
+    const keys = await idb('readonly', (st) => st.getAllKeys());
+    const blobs = await idb('readonly', (st) => st.getAll());
+    keys.forEach((k, i) => { if (blobs[i]) URLS.set(k, URL.createObjectURL(blobs[i])); if (!F.dl[k]) F.dl[k] = { size: blobs[i]?.size || 0, at: Date.now() }; });
+    Object.keys(F.dl).forEach((k) => { if (!URLS.has(k)) delete F.dl[k]; }); // file was cleared by the browser
+  } catch { /* no IndexedDB (private mode): downloads unavailable */ }
+}
+function dlQueueAdd(a) {
+  if (isDl(a) || dlBusy(a)) return;
+  dlQueue.push(a);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  runDl(); renderDlBits();
+}
+async function runDl() {
+  if (dlActive || !dlQueue.length) return;
+  const a = dlQueue.shift(), hit = IDX.get(a);
+  const ctl = new AbortController();
+  dlActive = { a, recv: 0, total: 0, ctl };
+  renderDlBits();
+  try {
+    const r = await fetch(a, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    dlActive.total = +r.headers.get('content-length') || 0;
+    const reader = r.body.getReader(), chunks = [];
+    let last = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      chunks.push(value); dlActive.recv += value.length;
+      if (performance.now() - last > 400) { last = performance.now(); renderDlBits(); }
+    }
+    let type = (r.headers.get('content-type') || '').split(';')[0];
+    if (!/^audio\//.test(type)) type = /\.m4a(\?|$)/i.test(a) ? 'audio/mp4' : 'audio/mpeg';
+    const blob = new Blob(chunks, { type });
+    await idb('readwrite', (st) => st.put(blob, a));
+    URLS.set(a, URL.createObjectURL(blob));
+    F.dl[a] = { size: blob.size, at: Date.now(), ...(hit ? { title: hit.ep.title, show: hit.p.title, img: hit.ep.img || hit.p.image || '' } : {}) };
+    save();
+    if (!dlQueue.length) toast(hit ? `Downloaded: ${hit.ep.title}` : 'Download finished');
+  } catch (e) {
+    if (e.name !== 'AbortError') toast(/quota/i.test(String(e)) ? 'Not enough space on this device for that download' : 'Download failed — check your connection');
+  }
+  dlActive = null; render(); runDl();
+}
+function dlCancel(a) {
+  if (dlActive && dlActive.a === a) dlActive.ctl.abort();
+  const i = dlQueue.indexOf(a); if (i >= 0) dlQueue.splice(i, 1);
+  render();
+}
+async function dlRemove(a, quiet) {
+  try { await idb('readwrite', (st) => st.delete(a)); } catch {}
+  const u = URLS.get(a); URLS.delete(a); delete F.dl[a];
+  if (u && !(cur && cur.ep.audio === a)) URL.revokeObjectURL(u); // keep the current one playing
+  save(); if (!quiet) { toast('Download removed'); render(); }
+}
+function dlAfterPlayed(a) { if (F.pc.dlAutoDelete && isDl(a) && !(cur && cur.ep.audio === a)) dlRemove(a, true); }
+function dlButton(a) {
+  if (dlActive && dlActive.a === a) { const pc = dlActive.total ? Math.floor((dlActive.recv / dlActive.total) * 100) : 0; return `<button class="icon dlp" data-act="dlcancel" data-dl="${esc(a)}" title="Downloading — tap to cancel">${pc ? pc + '%' : '…'}</button>`; }
+  if (dlQueue.includes(a)) return `<button class="icon dlp" data-act="dlcancel" data-dl="${esc(a)}" title="Waiting to download — tap to cancel">⋯</button>`;
+  if (isDl(a)) return `<button class="icon on" data-act="dlrm" title="Downloaded — tap to remove">${I.dlon}</button>`;
+  return `<button class="icon" data-act="dl" title="Download for offline">${I.dl}</button>`;
+}
+function renderDlBits() {
+  // cheap in-place progress update; falls back to a full render when the row isn't showing
+  if (dlActive) { const el = document.querySelector(`[data-dl="${CSS.escape(dlActive.a)}"]`); const pc = dlActive.total ? Math.floor((dlActive.recv / dlActive.total) * 100) : 0; if (el) { el.textContent = pc ? pc + '%' : '…'; const big = document.getElementById('dlNow'); if (big) big.textContent = dlActive.total ? `${mb(dlActive.recv)} of ${mb(dlActive.total)}` : mb(dlActive.recv); return; } }
+  scheduleRender();
+}
+function vDownloads() {
+  const items = Object.entries(F.dl).map(([a, m]) => ({ a, m, hit: IDX.get(a) })).sort((x, y) => y.m.at - x.m.at);
+  const total = items.reduce((s, x) => s + (x.m.size || 0), 0);
+  const playedN = items.filter((x) => isPlayed(x.a)).length;
+  const pending = (dlActive ? [dlActive.a] : []).concat(dlQueue).map((a) => IDX.get(a)).filter(Boolean);
+  const row = ({ a, m, hit }) => hit ? epRow(hit.ep, hit.p, { art: true, showPod: true, extra: ` · ${mb(m.size)}` })
+    : `<div class="ep" data-a="${esc(a)}"><img class="art" src="${esc(m.img || '')}" alt=""><button class="play" data-act="play" aria-label="Play">${I.play}</button><div class="epmain"><div class="ft">${esc(m.title || 'Episode')}</div><div class="fm">${esc(m.show || '')} · ${mb(m.size)}</div></div><div class="epacts"><button class="icon on" data-act="dlrm" title="Remove download">${I.dlon}</button></div></div>`;
+  return `<header class="top"><div><h1>Downloads</h1><div class="sub">${items.length ? `${items.length} episode${items.length === 1 ? '' : 's'} · ${mb(total)} on this device` : 'Saved episodes play without internet'}<span id="quota"></span></div></div>
+    <div class="tools">${playedN ? `<button class="ghost" data-act="dlrmplayed">Remove ${playedN} played</button>` : ''}${items.length ? '<button class="ghost" data-act="dlrmall">Remove all</button>' : ''}</div></header>
+    ${pending.length ? `<div class="label">Downloading</div><div class="eps">${pending.map(({ ep, p }) => epRow(ep, p, { art: true, showPod: true })).join('')}</div>${dlActive ? `<div class="meta" id="dlNow" style="margin:6px 0 0">${dlActive.total ? `${mb(dlActive.recv)} of ${mb(dlActive.total)}` : ''}</div>` : ''}` : ''}
+    ${items.length ? `<div class="label">On this device</div><div class="eps">${items.map(row).join('')}</div>`
+      : `<div class="status">Tap ${'<span style="display:inline-flex;vertical-align:middle">' + I.dl + '</span>'} on any episode to save it for train rides and flights. Tip: download a few before you leave — they’ll play with no connection at all.</div>`}`;
+}
+async function showQuota() {
+  const el = document.getElementById('quota'); if (!el || !navigator.storage?.estimate) return;
+  try { const e = await navigator.storage.estimate(); if (e.quota) el.textContent = ` · about ${mb(Math.max(0, e.quota - e.usage))} free for downloads`; } catch {}
+}
+window.addEventListener('online', () => { document.body.classList.remove('offline'); render(); refreshAll(false); });
+window.addEventListener('offline', () => { document.body.classList.add('offline'); render(); });
+
 /* ---------- actions ---------- */
 function toggleQueue(a) {
   if (inQueue(a)) { F.queue = F.queue.filter((x) => x !== a); toast('Removed from Up next'); }
-  else { F.queue.push(a); toast('Added to Up next'); }
+  else { F.queue.push(a); toast('Added to Up next'); if (F.pc.dlQueue) dlQueueAdd(a); }
   save(); render(); playerUI();
 }
 function togglePlayed(a) {
   if (isPlayed(a)) delete F.played[a];
-  else { F.played[a] = Date.now(); delete F.progress[a]; F.queue = F.queue.filter((x) => x !== a); }
+  else { F.played[a] = Date.now(); delete F.progress[a]; F.queue = F.queue.filter((x) => x !== a); dlAfterPlayed(a); }
   save(); render();
 }
 function subscribe(id) {
@@ -710,6 +825,11 @@ document.addEventListener('click', (e) => {
     case 'info': if (hit) openDrawer(hit.ep, hit.p); break;
     case 'queue': if (a) toggleQueue(a); break;
     case 'played': if (a) togglePlayed(a); break;
+    case 'dl': if (a) dlQueueAdd(a); break;
+    case 'dlcancel': if (a) dlCancel(a); break;
+    case 'dlrm': if (a && confirm('Remove this download from the device?')) dlRemove(a); break;
+    case 'dlrmplayed': Object.keys(F.dl).filter(isPlayed).forEach((x) => dlRemove(x, true)); render(); toast('Removed played downloads'); break;
+    case 'dlrmall': if (confirm('Remove all downloaded episodes from this device?')) { Object.keys(F.dl).forEach((x) => dlRemove(x, true)); render(); } break;
     case 'seek': { const s = +t.dataset.s; if (!DR) break; if (cur && cur.ep.audio === DR.ep.audio) { A.currentTime = s; A.play().catch(() => {}); } else { pendingSeek = s; load(DR.ep, DR.p); } break; }
     case 'close-drawer': closeDrawer(); break;
     case 'filter': VS.filter = t.dataset.v; VS.show = 60; render(); break;
@@ -753,6 +873,8 @@ document.addEventListener('change', (e) => {
   const id = e.target.id;
   if (id === 'hidePlayed') { F.pc.hidePlayed = e.target.checked; save(); render(); }
   if (id === 'autoNext') { F.pc.autoNext = e.target.checked; save(); }
+  if (id === 'dlQueue') { F.pc.dlQueue = e.target.checked; save(); if (F.pc.dlQueue) F.queue.forEach(dlQueueAdd); }
+  if (id === 'dlAutoDelete') { F.pc.dlAutoDelete = e.target.checked; save(); }
   if (id === 'libSort') { F.pc.libSort = e.target.value; save(); render(); }
   if (id === 'region') { F.pc.region = e.target.value; save(); loadChart(); render(); }
   if (id === 'opmlIn' && e.target.files[0]) importOPML(e.target.files[0]);
@@ -781,7 +903,8 @@ function load(ep, p, autoplay = true) {
   if (autoplay && isPlayed(ep.audio)) delete F.played[ep.audio]; // listening again
   F.last = ep.audio;
   if (autoplay) F.queue = F.queue.filter((x) => x !== ep.audio);
-  A.defaultPlaybackRate = F.speed; A.src = ep.audio; A.playbackRate = F.speed; A.volume = F.pc.vol;
+  A.defaultPlaybackRate = F.speed; A.src = URLS.get(ep.audio) || ep.audio; A.playbackRate = F.speed; A.volume = F.pc.vol;
+  if (!URLS.has(ep.audio) && !navigator.onLine) toast('You’re offline and this episode isn’t downloaded');
   const pr = F.progress[ep.audio];
   A.onloadedmetadata = () => {
     if (pendingSeek != null) { A.currentTime = pendingSeek; pendingSeek = null; }
@@ -847,7 +970,9 @@ A.addEventListener('play', () => { lastTick = performance.now(); playerUI(); ren
 A.addEventListener('pause', () => { lastTick = 0; savePos(); save(); playerUI(); render(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
 A.addEventListener('ended', () => {
   if (!cur) return;
-  F.played[cur.ep.audio] = Date.now(); delete F.progress[cur.ep.audio]; save();
+  const fin = cur.ep.audio;
+  F.played[fin] = Date.now(); delete F.progress[fin]; save();
+  setTimeout(() => { if (F.pc.dlAutoDelete && isDl(fin) && !(cur && cur.ep.audio === fin && !A.paused)) dlRemove(fin, true); }, 1500);
   if (sleep.end) { setSleep(0); toast('Sleep timer: stopped at the end of the episode'); render(); return; }
   if (!(F.pc.autoNext && next())) render();
 });
@@ -946,7 +1071,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 onEnter(); render();
 seed();
 // bring back the last episode (paused) so it's one click to continue
-if (F.last) { reindex(); const hit = IDX.get(F.last); if (hit) { cur = { ep: hit.ep, p: hit.p }; A.defaultPlaybackRate = F.speed; A.src = hit.ep.audio; A.volume = F.pc.vol; const pr = F.progress[hit.ep.audio]; A.onloadedmetadata = () => { if (pr && pr.p < A.duration - 30) A.currentTime = pr.p; A.playbackRate = F.speed; updTime(); }; playerUI(); mediaMeta(); } }
-refreshAll(false);
+if (!navigator.onLine) document.body.classList.add('offline');
+dlInit().then(() => { render();
+if (F.last) { reindex(); const hit = IDX.get(F.last); if (hit) { cur = { ep: hit.ep, p: hit.p }; A.defaultPlaybackRate = F.speed; A.src = URLS.get(hit.ep.audio) || hit.ep.audio; A.volume = F.pc.vol; const pr = F.progress[hit.ep.audio]; A.onloadedmetadata = () => { if (pr && pr.p < A.duration - 30) A.currentTime = pr.p; A.playbackRate = F.speed; updTime(); }; playerUI(); mediaMeta(); } }
+});
+if (navigator.onLine) refreshAll(false);
 setInterval(() => refreshAll(false), 30 * 60000);
 })();

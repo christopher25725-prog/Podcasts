@@ -207,6 +207,10 @@ body.playing .drawer{bottom:84px}
 .swatch{width:30px;height:30px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--border);padding:0}
 .swatch.on{box-shadow:0 0 0 2px var(--text)}
 .setp{color:var(--muted);line-height:1.55;max-width:620px;margin:0 0 14px}
+.dlp{font-size:11px;font-weight:700;color:var(--accent-ink)!important;font-variant-numeric:tabular-nums}
+.dltag{color:var(--accent-ink)}
+body.offline main::before{content:"You’re offline — downloaded episodes still play.";display:block;background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:18px;font-size:13px}
+body.offline .ep:not(.has-dl) .play{opacity:.35}
 .pl-full-top,#plBig{display:none}
 
 /* ---------- phone ---------- */
@@ -214,7 +218,8 @@ body.playing .drawer{bottom:84px}
   html,body{font-size:15px}
   .app{flex-direction:column}
   nav.side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto!important;width:auto;flex-direction:row;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--border);background:var(--card);z-index:65;gap:0;justify-content:space-around}
-  .brand,.spacer,.stat{display:none}
+  .brand,.spacer,.stat,.nav-prog{display:none}
+  .epacts .hide-sm{display:none}
   .navbtn{flex:1;flex-direction:column;gap:3px;padding:6px 2px;font-size:10.5px;position:relative;background:transparent!important;min-width:0}
   .navbtn.active{color:var(--accent-ink)}
   .navbtn .lg{display:none}
@@ -282,8 +287,9 @@ body.playing .drawer{bottom:84px}
     <div class="brand"><img src="icons/icon-192.png" alt="">Podcasts</div>
     <a class="navbtn" href="#/new" data-nav="new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.7z"/></svg><span class="nl">New<span class="lg"> episodes</span></span><span class="cnt" id="cntNew" hidden></span></a>
     <a class="navbtn" href="#/library" data-nav="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="nl">Library</span><span class="cnt soft" id="cntLib"></span></a>
-    <a class="navbtn" href="#/progress" data-nav="progress"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="nl">In progress</span><span class="cnt soft" id="cntProg" hidden></span></a>
+    <a class="navbtn nav-prog" href="#/progress" data-nav="progress"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="nl">In progress</span><span class="cnt soft" id="cntProg" hidden></span></a>
     <a class="navbtn" href="#/queue" data-nav="queue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6.5h12M4 11.5h12M4 16.5h7"/><path d="M16 14.5v6l4.5-3z" fill="currentColor"/></svg><span class="nl">Up next</span><span class="cnt soft" id="cntQueue" hidden></span></a>
+    <a class="navbtn" href="#/downloads" data-nav="downloads"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg><span class="nl">Downloads</span><span class="cnt soft" id="cntDl" hidden></span></a>
     <a class="navbtn" href="#/discover" data-nav="discover"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span class="nl">Discover</span></a>
     <div class="spacer"></div>
     <div class="stat" id="stat"></div>
