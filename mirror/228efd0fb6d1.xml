@@ -23,7 +23,7 @@
 		<acast:showId>b6085bcd-3542-4a43-b6a8-021e3fd251b8</acast:showId>
 		<acast:showUrl>themagnusarchives</acast:showUrl>
 		<acast:signature key="EXAMPLE" algorithm="aes-256-cbc"><![CDATA[wbG1Z7+6h9QOi+CR1Dv0uQ==]]></acast:signature>
-		<acast:settings><![CDATA[FYjHyZbXWHZ7gmX8Pp1rmStkiTEE0CNxIPxmLPEYNwMKCHLDRL22sHQZ4ElCEGqt3fze1jZ6iH+IMFJT2mYmZIxNfOPePdDgD3RJJa+1K76VnYN56+BRATUizdEfpskxuzOJcfn6KSkjXyVJ0G0bMGsSr88PdNN8IBZbyNvk2GnFMs9jlIh6pmWif1Pc8E4KH56wpS9Z9/l3oLftFp++f7P6nNUknRr2vTJHzl/2aQmJc17GTQQFBshWP61VJHYDjsbDgarsFiiegCUjMwrCrMfgSGBvIraT5VSNPYaNt6vHmheJJGl3Qq1PSBCO0ViC6FbsK5WTDYDKNEGRNy+ttixKuL6GkXxpfLSF6aX0C3iJOLiInDxlCDlLuIdCdiWmQUNsDkQuA9ippLTHuqTlJHBBY6NXpXYeFYKmnWxip7ug8ADQts5tu33n2d1JTtufNSDNprgRNuuQCKpCZ027vnoNzaRCU89HvV1+Hjfi/o3Xa6I+t6LEgplAidmAle8H]]></acast:settings>
+		<acast:settings><![CDATA[FYjHyZbXWHZ7gmX8Pp1rmStkiTEE0CNxIPxmLPEYNwMKCHLDRL22sHQZ4ElCEGqt3fze1jZ6iH+IMFJT2mYmZIxNfOPePdDgD3RJJa+1K76VnYN56+BRATUizdEfpskxuzOJcfn6KSkjXyVJ0G0bMGsSr88PdNN8IBZbyNvk2GnFMs9jlIh6pmWif1Pc8E4KH56wpS9Z9/l3oLftFp++f7P6nNUknRr2vTJHzl/2aQmJc17GTQQFBshWP61VJHYDjsbDgarsFiiegCUjMwrCrMfgSGBvIraT5VSNPYaNt6vHmheJJGl3Qq1PSBCO0ViC6FbsK5WTDYDKNEGRNy+ttixKuL6GkXxpfLSF6aX0C3iJOLiInDxlCDlLuIdCdiWmQUNsDkQuA9ippLTHuqTlJHBBY6NXpXYeFYKmnWxip7ug8ADQts5tu33n2d1JTtufNSDNprgRNuuQCKpCZ027vp9V4xtJcpQw/Aib07OEOetZDskI1tIEfCYG1fOpTUIh]]></acast:settings>
         <acast:network id="a490292a-a27f-7095-5867-122d548e2113" slug="rusty-quill-ltd"><![CDATA[Rusty Quill LTD]]></acast:network>
 		<acast:importedFeed>https://rss.acast.com/themagnusarchives</acast:importedFeed>
 		<itunes:type>serial</itunes:type>
