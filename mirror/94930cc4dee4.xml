@@ -23,7 +23,7 @@
 		<acast:showId>6509b591faa77c001123b388</acast:showId>
 		<acast:showUrl>hi-nay</acast:showUrl>
 		<acast:signature key="EXAMPLE" algorithm="aes-256-cbc"><![CDATA[wbG1Z7+6h9QOi+CR1Dv0uQ==]]></acast:signature>
-		<acast:settings><![CDATA[FYjHyZbXWHZ7gmX8Pp1rmStkiTEE0CNxIPxmLPEYNwMKCHLDRL22sHQZ4ElCEGqt3fze1jZ6iH+IMFJT2mYmZAiLpJcFo2Fh3hFYNZA9SN6FnQHtueJQ3yuKeVp8GtVyKiePa+3LCPaRsB7XHN8jgdOSLtnQL8MHG8xEYlCvUNTp6xINBXAMaTFkpyCBQeTJ8wMSyVIeuTHIudoblmXJFoevYoSaIf0SinW8OQK93HAtXQTn3Wj69gHy8y5kZbYtv8O8UPAVM3I20k5+qSXUNpamUgFWL67MRobpA9iPjL/6NmrH970XsKrf1gzlyb4YyE1wYhbwk7PfN8BPr33Z66X9sc3FOWr83KDtK6+1JYk=]]></acast:settings>
+		<acast:settings><![CDATA[FYjHyZbXWHZ7gmX8Pp1rmStkiTEE0CNxIPxmLPEYNwMKCHLDRL22sHQZ4ElCEGqt3fze1jZ6iH+IMFJT2mYmZAiLpJcFo2Fh3hFYNZA9SN6FnQHtueJQ3yuKeVp8GtVyKiePa+3LCPaRsB7XHN8jgdOSLtnQL8MHG8xEYlCvUNTp6xINBXAMaTFkpyCBQeTJ8wMSyVIeuTHIudoblmXJFoevYoSaIf0SinW8OQK93HAtXQTn3Wj69gHy8y5kZbYtv8O8UPAVM3I20k5+qSXUNpamUgFWL67MRobpA9iPjL/6NmrH970XsKrf1gzlyb4YHIOFA754PjnP6pO7Pp8epWRts/kLAZ21fY5kmNHOChI=]]></acast:settings>
         <acast:network id="a490292a-a27f-7095-5867-122d548e2113" slug="rusty-quill-ltd"><![CDATA[Rusty Quill LTD]]></acast:network>
 		<itunes:type>episodic</itunes:type>
 			<itunes:image href="https://assets.pippa.io/shows/6509b591faa77c001123b388/1695139729365-1fa50231a7105a2dc8daff15786c57c5.jpeg"/>
