@@ -23,7 +23,7 @@
 		<acast:showId>62691b95c9c07f0012550c9c</acast:showId>
 		<acast:showUrl>malevolent</acast:showUrl>
 		<acast:signature key="EXAMPLE" algorithm="aes-256-cbc"><![CDATA[wbG1Z7+6h9QOi+CR1Dv0uQ==]]></acast:signature>
-		<acast:settings><![CDATA[FYjHyZbXWHZ7gmX8Pp1rmStkiTEE0CNxIPxmLPEYNwOPYEjva3g6uTTuD+shB98DS1KN7Y3bqCk4swQqyJ2+uHuN12fgD8ScXFu6+bGuKPPc8uZBzUsd7O1Ax84OE6q1deslUrc+04EdkSTd1q8vLCDmphBiAR7WirymeqYkGsVYUqd3wyVHkR8W8y/N/uKMI6JYALuHTu6E8QwxvF3yAw==]]></acast:settings>
+		<acast:settings><![CDATA[FYjHyZbXWHZ7gmX8Pp1rmStkiTEE0CNxIPxmLPEYNwOPYEjva3g6uTTuD+shB98DS1KN7Y3bqCk4swQqyJ2+uHuN12fgD8ScXFu6+bGuKPPc8uZBzUsd7O1Ax84OE6q1deslUrc+04EdkSTd1q8vLCDmphBiAR7WirymeqYkGsVeXivTDZtlD/1xvFTOag7mSIhPpKycQ9iSz1mymhTXIA==]]></acast:settings>
         <acast:network id="a490292a-a27f-7095-5867-122d548e2113" slug="rusty-quill-ltd"><![CDATA[Rusty Quill LTD]]></acast:network>
 		<acast:importedFeed>https://malevolent.libsyn.com/rss</acast:importedFeed>
 		<itunes:type>serial</itunes:type>
