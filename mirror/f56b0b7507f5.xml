@@ -35,6 +35,27 @@
 			</image>
 			<itunes:new-feed-url>https://feeds.acast.com/public/shows/62691b95c9c07f0012550c9c</itunes:new-feed-url>
 		<item>
+			<title><![CDATA[THRESHOLD | "Elegy"]]></title>
+			<itunes:title><![CDATA[THRESHOLD | "Elegy"]]></itunes:title>
+			<pubDate>Fri, 01 Jan 2027 05:00:00 GMT</pubDate>
+			<itunes:duration>8:58</itunes:duration>
+			<enclosure url="https://sphinx.acast.com/p/open/s/62691b95c9c07f0012550c9c/e/6b2327210cfc0e8ec3a33d4d/media.mp3" length="21538480" type="audio/mpeg"/>
+			<guid isPermaLink="false">6b2327210cfc0e8ec3a33d4d</guid>
+			<itunes:explicit>false</itunes:explicit>
+			<link>https://shows.acast.com/malevolent/episodes/threshold-elegy</link>
+			<acast:episodeId>6b2327210cfc0e8ec3a33d4d</acast:episodeId>
+			<acast:showId>62691b95c9c07f0012550c9c</acast:showId>
+			<acast:episodeUrl>threshold-elegy</acast:episodeUrl>
+			<acast:settings><![CDATA[FYjHyZbXWHZ7gmX8Pp1rmRbkUlg2iR8fDtnl1O71B2N8B7jZZH+7YdsHlGFxMJ/JB5ewwSWwnDfITsERRlXnRPdjbJm7d4qQ2rUK1Oh2E65gYDhVAjVZ14DHwOhC8Pz9oFO+doyEG5rGFROtzIzbHIiZxDXXQM4T8WzU89DBAllcj0HOvfN0vyeAFBtSdZtyG4/QjXar0pbQx90/cNdWItpLMxsorfKjKLOFaqcSJAr10XOukDNgB/EtadIVi6xO7sTKyfgUphMsKi0UN9N6JTudqhmjAt0YOp95plGcV4spMQL7InDtZeMMSR/LlZVXDCkL6CMcfX3c8w8C0abj7XPiqBlkgXEWB9Z2Q/6HsmeSf2gH6n02KMCsZfOT9BFa8t9p6iJANQb44HIBx8JcCbuJPTVfibkd3DD88kQUfwM=]]></acast:settings>
+			<itunes:subtitle>A missed encounter, an old friend, a sad revelation...</itunes:subtitle>
+			<itunes:episodeType>full</itunes:episodeType>
+			<itunes:season>7</itunes:season>
+			<itunes:episode>8.5</itunes:episode>
+			<itunes:image href="https://assets.pippa.io/shows/62691b95c9c07f0012550c9c/1797465797971-33c39261-954c-48e6-b164-134ef41323ac.jpeg"/>
+			<description><![CDATA[<p><strong><em>elegy</em></strong></p><br><p><em>el·​e·​gy ˈe-lə-jē </em></p><br><p><strong>a</strong></p><p>: a song or poem expressing sorrow or lamentation especially for one who is dead</p><br><p><strong>b</strong></p><p>: a short pensive musical composition</p><hr><p style='color:grey; font-size:0.75em;'> Hosted on Acast. See <a style='color:grey;' target='_blank' rel='noopener noreferrer' href='https://acast.com/privacy'>acast.com/privacy</a> for more information.</p>]]></description>
+			<itunes:summary><![CDATA[<p><strong><em>elegy</em></strong></p><br><p><em>el·​e·​gy ˈe-lə-jē </em></p><br><p><strong>a</strong></p><p>: a song or poem expressing sorrow or lamentation especially for one who is dead</p><br><p><strong>b</strong></p><p>: a short pensive musical composition</p><hr><p style='color:grey; font-size:0.75em;'> Hosted on Acast. See <a style='color:grey;' target='_blank' rel='noopener noreferrer' href='https://acast.com/privacy'>acast.com/privacy</a> for more information.</p>]]></itunes:summary>
+		</item>
+		<item>
 			<title>MAG ҂ϟ - Malevolent: A Non-Canon Crossover</title>
 			<itunes:title>MAG ҂ϟ - Malevolent: A Non-Canon Crossover</itunes:title>
 			<pubDate>Thu, 24 Dec 2026 13:09:44 GMT</pubDate>
